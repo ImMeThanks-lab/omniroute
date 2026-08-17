@@ -62,3 +62,37 @@ test("does not warn when bootstrapping with a strong password", async () => {
   assert.equal(managementPassword.isBcryptHash(result.hash), true);
   assert.equal(logger.warnings.length, 0, "did not expect any security warning for a strong password");
 });
+
+test(\"warns when bootstrapping with legacy Podman placeholder change-me-to-a-random-hex-string\", async () => {
+  const logger = makeLogger();
+
+  const result = await managementPassword.ensurePersistentManagementPasswordHash({
+    settings: {},
+    initialPassword: "change-me-to-a-random-hex-string",
+    logger,
+  });
+
+  assert.equal(managementPassword.isBcryptHash(result.hash), true);
+  assert.equal(
+    logger.warnings.some((line) => line.includes("change-me-to-a-random-hex-string")),
+    true,
+    "expected a security warning mentioning the legacy Podman placeholder"
+  );
+});
+
+test("warns when bootstrapping with legacy Podman placeholder change-me-to-a-random-base64-string", async () => {
+  const logger = makeLogger();
+
+  const result = await managementPassword.ensurePersistentManagementPasswordHash({
+    settings: {},
+    initialPassword: "change-me-to-a-random-base64-string",
+    logger,
+  });
+
+  assert.equal(managementPassword.isBcryptHash(result.hash), true);
+  assert.equal(
+    logger.warnings.some((line) => line.includes("change-me-to-a-random-base64-string")),
+    true,
+    "expected a security warning mentioning the legacy Podman placeholder"
+  );
+});

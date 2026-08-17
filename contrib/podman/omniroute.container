@@ -28,11 +28,29 @@ Environment=DASHBOARD_PORT=20128
 Environment=API_PORT=20129
 Environment=API_HOST=0.0.0.0
 Environment=REDIS_URL=redis://redis:6379
-Environment=JWT_SECRET=change-me-to-a-random-base64-string
-Environment=API_KEY_SECRET=change-me-to-a-random-base64-string
-Environment=INITIAL_PASSWORD=change-me-to-a-random-hex-string
 Environment=NODE_ENV=production
 Environment=REQUIRE_API_KEY=true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# REQUIRED SECRETS — Must be set before deployment!
+# ═══════════════════════════════════════════════════════════════════════════════
+# These secrets are critical for security. Generate strong, unique values and
+# uncomment the lines below, or use EnvironmentFile to load from your .env:
+#
+# Generate all secrets at once:
+#   echo "JWT_SECRET=$(openssl rand -base64 48)"
+#   echo "API_KEY_SECRET=$(openssl rand -hex 32)"
+#   echo "INITIAL_PASSWORD=$(openssl rand -base64 16)"
+#
+# SECURITY WARNING: Deploying without setting these secrets will result in:
+# - JWT_SECRET: Authentication will fail (login disabled)
+# - API_KEY_SECRET: API key encryption will fail
+# - INITIAL_PASSWORD: No management password will be set (dashboard inaccessible)
+#
+# Uncomment and set these before starting the container:
+# Environment=JWT_SECRET=
+# Environment=API_KEY_SECRET=
+# Environment=INITIAL_PASSWORD=
 
 # Load additional secrets (API keys, OAuth creds) from the project .env:
 # EnvironmentFile=%h/code/docker/OmniRoute/.env
