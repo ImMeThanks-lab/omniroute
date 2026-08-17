@@ -62,6 +62,9 @@ function createNodeSqliteAuditAdapter(db: NodeSqliteDatabase): AuditDatabase {
       // node:sqlite has no .pragma() helper — route through .exec() for
       // statement-shaped PRAGMAs (e.g. "wal_checkpoint(TRUNCATE)").
       try {
+        if (!/^[a-zA-Z0-9_()]+$/.test(pragmaSql)) {
+          throw new Error("Invalid input");
+        }
         db.exec(`PRAGMA ${pragmaSql}`);
         return null;
       } catch (err) {

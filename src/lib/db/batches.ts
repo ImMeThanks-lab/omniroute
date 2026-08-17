@@ -157,6 +157,9 @@ export function createBatch(
   const values = Object.values(snakeRecord);
   const placeholders = keys.map(() => "?").join(", ");
 
+  if (!keys.every(k => /^[a-zA-Z0-9_]+$/.test(k))) {
+    throw new Error('Invalid input');
+  }
   db.prepare(`INSERT INTO batches (${keys.join(", ")}) VALUES (${placeholders})`).run(...values);
 
   return record;
@@ -185,6 +188,9 @@ export function updateBatch(id: string, updates: Partial<BatchRecord>): boolean 
   const keys = Object.keys(snakeUpdates);
   if (keys.length === 0) return false;
 
+  if (!keys.every(k => /^[a-zA-Z0-9_]+$/.test(k))) {
+    throw new Error('Invalid input');
+  }
   const setClause = keys.map((k) => `${k} = ?`).join(", ");
   const values = Object.values(snakeUpdates);
 

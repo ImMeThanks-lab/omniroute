@@ -267,6 +267,9 @@ export async function createSqlJsAdapter(filePath: string): Promise<SqliteAdapte
     },
 
     pragma(pragmaStr: string, options?: { simple?: boolean }): unknown {
+      if (!/^[a-zA-Z0-9_]+$/.test(pragmaStr)) {
+        throw new Error('Invalid input');
+      }
       const result = db.exec(`PRAGMA ${pragmaStr}`);
       if (!result.length) return null;
       const rows = result[0];

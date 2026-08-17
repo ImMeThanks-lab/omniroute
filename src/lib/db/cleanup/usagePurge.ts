@@ -24,11 +24,20 @@ export function tableExists(table: string): boolean {
 }
 
 export function deleteAllFromTable(table: string): number {
+  if (!/^[a-zA-Z0-9_]+$/.test(table)) {
+    throw new Error('Invalid input');
+  }
   if (!tableExists(table)) return 0;
   return getDbInstance().prepare(`DELETE FROM ${table}`).run().changes;
 }
 
 export function deleteFromTableBefore(target: DeleteByPeriodTarget, cutoffIso: string): number {
+  if (!/^[a-zA-Z0-9_]+$/.test(target.table)) {
+    throw new Error('Invalid input');
+  }
+  if (!/^[a-zA-Z0-9_]+$/.test(target.column)) {
+    throw new Error('Invalid input');
+  }
   if (!tableExists(target.table)) return 0;
 
   const cutoff = (() => {

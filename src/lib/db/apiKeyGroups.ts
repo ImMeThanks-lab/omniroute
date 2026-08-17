@@ -262,6 +262,9 @@ export function checkKeyModelAccess(
 
   const db = getDbInstance() as any;
   const groupIds = groups.map((g) => g.id);
+  if (!groupIds.every((id) => /^[a-zA-Z0-9_-]+$/.test(id))) {
+    throw new Error("Invalid input");
+  }
   const placeholders = groupIds.map(() => "?").join(",");
 
   const rules = db

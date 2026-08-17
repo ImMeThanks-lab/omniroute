@@ -202,6 +202,9 @@ export function getFallbackStats(
   whereClause: string,
   params: Record<string, string>
 ): FallbackStatsRow {
+  if (whereClause && !/^WHERE\s+[\w\s()=<>!@,.']+$/.test(whereClause)) {
+    throw new Error('Invalid input');
+  }
   const db = getDbInstance();
   const row = db
     .prepare(
