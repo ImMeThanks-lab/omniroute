@@ -137,6 +137,9 @@ export function createNodeSqliteAdapterFromDatabase(
       db.exec(sql);
     },
     pragma(pragmaStr: string, options?: { simple?: boolean }): unknown {
+      if (!/^[a-zA-Z0-9_\s=\(\),\-]+$/.test(pragmaStr)) {
+        throw new Error('Invalid input');
+      }
       const sql = `PRAGMA ${pragmaStr}`;
       if (options?.simple) {
         const row = db.prepare(sql).get() as Record<string, unknown> | undefined;
@@ -171,6 +174,9 @@ export function createNodeSqliteAdapterFromDatabase(
       await fs.promises.copyFile(filePath, destination);
     },
     checkpoint(mode = "TRUNCATE"): void {
+      if (!/^[a-zA-Z0-9_]+$/.test(mode)) {
+        throw new Error('Invalid input');
+      }
       try {
         db.exec(`PRAGMA wal_checkpoint(${mode})`);
       } catch {}

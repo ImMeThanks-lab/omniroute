@@ -94,6 +94,11 @@ export function createBunSqliteAdapter(db: BunSqliteDatabaseLike, filePath: stri
     },
 
     pragma(pragmaStr: string, options?: { simple?: boolean }): unknown {
+      const identifierRegex = /^[a-zA-Z0-9_]+$/;
+      const words = pragmaStr.split(/[^a-zA-Z0-9_]+/).filter(w => w.length > 0);
+      if (!words.every(w => identifierRegex.test(w))) {
+        throw new Error('Invalid input');
+      }
       const statement = db.query(`PRAGMA ${pragmaStr}`);
       if (options?.simple) {
         const row = statement.get() as Record<string, unknown> | undefined;
@@ -134,6 +139,9 @@ export function createBunSqliteAdapter(db: BunSqliteDatabaseLike, filePath: stri
 
     checkpoint(mode = "TRUNCATE"): void {
       try {
+        if (!/^[a-zA-Z0-9_]+$/.test(mode)) {
+          throw new Error('Invalid input');
+        }
         db.exec(`PRAGMA wal_checkpoint(${mode})`);
       } catch {}
     },
