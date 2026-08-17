@@ -28,6 +28,7 @@ import urllib.request
 import urllib.error
 import argparse
 from pathlib import Path
+from urllib.parse import urlparse, urlunparse
 
 # The base path of the project
 SCRIPT_DIR = Path(__file__).parent.resolve()
@@ -47,6 +48,20 @@ def get_language_name(lang_code):
         "cs": "Czech"
     }
     return lang_map.get(lang_code, lang_code)
+
+def build_validated_url(base_url: str) -> str:
+    try:
+        if "/../" in base_url or re.search(r"/%2e%2e/", base_url, re.IGNORECASE):
+            raise ValueError("Invalid path")
+        parsed = urlparse(base_url)
+        if parsed.scheme not in ("http", "https"):
+            raise ValueError("Invalid protocol")
+        if not parsed.hostname:
+            raise ValueError("Invalid host")
+        parsed = parsed._replace(path=f"{parsed.path.rstrip('/')}/chat/completions")
+        return urlunparse(parsed)
+    except Exception:
+        raise ValueError("Invalid URL")
 
 def translate_block(text, target_language, api_url, api_key, model):
     if not text.strip():
@@ -74,7 +89,7 @@ def translate_block(text, target_language, api_url, api_key, model):
     }
     
     req = urllib.request.Request(
-        f"{api_url}/chat/completions",
+        build_validated_url(api_url),
         data=json.dumps(data).encode('utf-8'),
         headers={
             "Content-Type": "application/json",
