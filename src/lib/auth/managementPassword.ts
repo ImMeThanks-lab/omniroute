@@ -4,9 +4,13 @@ import { getSettings, updateSettings } from "@/lib/db/settings";
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 const MANAGEMENT_PASSWORD_SALT_ROUNDS = 12;
 
-// Well-known placeholder shipped in `.env.example` (INITIAL_PASSWORD=CHANGEME). Bootstrapping
-// with it leaves the dashboard open to anyone, so we warn loudly on boot (Seg2 hardening).
-const INSECURE_DEFAULT_PASSWORDS = new Set(["CHANGEME"]);
+// Well-known placeholders shipped in `.env.example` and legacy container files. Bootstrapping
+// with any of these leaves the dashboard open to anyone, so we warn loudly on boot (Seg2 hardening).
+const INSECURE_DEFAULT_PASSWORDS = new Set([
+  "CHANGEME",
+  "change-me-to-a-random-hex-string",
+  "change-me-to-a-random-base64-string",
+]);
 
 type JsonRecord = Record<string, unknown>;
 
@@ -76,9 +80,9 @@ export async function ensurePersistentManagementPasswordHash(
   if (bootstrapPassword && INSECURE_DEFAULT_PASSWORDS.has(bootstrapPassword)) {
     const warn = options.logger?.warn?.bind(options.logger) ?? console.warn;
     warn(
-      '[AUTH][SECURITY] Management password is set to the well-known default "CHANGEME" ' +
-        "(INITIAL_PASSWORD in .env.example). Anyone can sign in to the dashboard with it — " +
-        "change it immediately via the dashboard or a strong INITIAL_PASSWORD."
+      `[AUTH][SECURITY] Management password is set to a well-known default placeholder ` +
+        `("${bootstrapPassword}"). Anyone can sign in to the dashboard with it — ` +
+        `change it immediately via the dashboard or set a strong INITIAL_PASSWORD.`
     );
   }
 

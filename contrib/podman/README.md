@@ -42,6 +42,11 @@ cp contrib/podman/*.volume ~/.config/containers/systemd/omniroute/
 
 ### 3. Mount the project .env for secrets
 
+**SECURITY REQUIREMENT:** The shipped `omniroute.container` file does NOT include
+default values for `JWT_SECRET`, `API_KEY_SECRET`, or `INITIAL_PASSWORD` because
+shipping predictable defaults would create an authentication bypass vulnerability.
+You MUST provide these secrets before starting the container.
+
 Edit `~/.config/containers/systemd/omniroute/omniroute.container` and
 uncomment/replace the `EnvironmentFile` line with the absolute path to
 your project `.env`:
@@ -50,9 +55,19 @@ your project `.env`:
 EnvironmentFile=/home/USER/code/docker/OmniRoute/.env
 ```
 
+Make sure your `.env` contains strong, unique values for all required secrets:
+
+```bash
+# Generate secrets (run these commands and add output to your .env):
+echo "JWT_SECRET=$(openssl rand -base64 48)"
+echo "API_KEY_SECRET=$(openssl rand -hex 32)"
+echo "INITIAL_PASSWORD=$(openssl rand -base64 16)"
+```
+
 Make sure `CONTAINER_HOST=podman` is set in that `.env`.
 
-Alternatively, edit the env vars directly in the `.container` file.
+Alternatively, edit the env vars directly in the `.container` file by uncommenting
+and setting the secret environment variables in the "REQUIRED SECRETS" section.
 
 ### 4. Reload systemd and start
 
