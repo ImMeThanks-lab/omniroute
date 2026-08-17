@@ -28,13 +28,24 @@ Environment=DASHBOARD_PORT=20128
 Environment=API_PORT=20129
 Environment=API_HOST=0.0.0.0
 Environment=REDIS_URL=redis://redis:6379
-Environment=JWT_SECRET=change-me-to-a-random-base64-string
-Environment=API_KEY_SECRET=change-me-to-a-random-base64-string
-Environment=INITIAL_PASSWORD=change-me-to-a-random-hex-string
 Environment=NODE_ENV=production
 Environment=REQUIRE_API_KEY=true
 
-# Load additional secrets (API keys, OAuth creds) from the project .env:
+# ═══════════════════════════════════════════════════════════════════════════════
+# SECURITY: Secrets must be provided via EnvironmentFile or generated at runtime
+# ═══════════════════════════════════════════════════════════════════════════════
+# DO NOT hardcode JWT_SECRET, API_KEY_SECRET, or INITIAL_PASSWORD in this file.
+# When these variables are unset or empty, OmniRoute auto-generates cryptographically
+# secure random values at startup and persists them to the database.
+#
+# To set custom secrets, uncomment and configure the EnvironmentFile line below
+# to point to a .env file containing:
+#
+#   JWT_SECRET=$(openssl rand -base64 48)
+#   API_KEY_SECRET=$(openssl rand -hex 32)
+#   INITIAL_PASSWORD=$(openssl rand -base64 16)
+#
+# Load secrets and provider credentials from the project .env:
 # EnvironmentFile=%h/code/docker/OmniRoute/.env
 
 HealthCmd=node /app/healthcheck.mjs
