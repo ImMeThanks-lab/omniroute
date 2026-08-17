@@ -93,7 +93,11 @@ def translate_block(text, target_language, api_url, api_key, model):
         return text
 
 def process_file(file_path, target_language, api_url, api_key, model):
-    with open(file_path, 'r', encoding='utf-8') as f:
+    base_real = os.path.realpath(I18N_DIR)
+    target_real = os.path.realpath(file_path)
+    if os.path.commonpath([base_real, target_real]) != base_real:
+        raise Exception("Invalid file path")
+    with open(target_real, 'r', encoding='utf-8') as f:
         content = f.read()
 
     # Simple heuristic: we look for English common words to identify if a block needs translation.
@@ -124,7 +128,7 @@ def process_file(file_path, target_language, api_url, api_key, model):
             translated_blocks.append(block)
             
     if needs_update:
-        with open(file_path, 'w', encoding='utf-8') as f:
+        with open(target_real, 'w', encoding='utf-8') as f:
             f.write('\n\n'.join(translated_blocks))
         print(f"  ✅ Updated translations in {file_path.name}")
     else:
