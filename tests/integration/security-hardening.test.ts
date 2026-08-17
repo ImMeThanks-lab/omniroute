@@ -89,6 +89,79 @@ test(".env.example has empty API_KEY_SECRET (not a default value)", () => {
   assert.ok(!value || value === "", "API_KEY_SECRET should be empty in .env.example");
 });
 
+test("Podman container file does not hardcode JWT_SECRET", () => {
+  const content = readIfExists("contrib/podman/omniroute.container");
+  if (!content) return; // Skip if file doesn't exist
+  
+  const insecurePatterns = [
+    "JWT_SECRET=change-me",
+    "JWT_SECRET=omniroute-default",
+    "Environment=JWT_SECRET=",
+  ];
+  
+  for (const pattern of insecurePatterns) {
+    assert.equal(
+      content.includes(pattern),
+      false,
+      `Podman container file should not hardcode JWT_SECRET with pattern: ${pattern}`
+    );
+  }
+});
+
+test("Podman container file does not hardcode API_KEY_SECRET", () => {
+  const content = readIfExists("contrib/podman/omniroute.container");
+  if (!content) return; // Skip if file doesn't exist
+  
+  const insecurePatterns = [
+    "API_KEY_SECRET=change-me",
+    "Environment=API_KEY_SECRET=",
+  ];
+  
+  for (const pattern of insecurePatterns) {
+    assert.equal(
+      content.includes(pattern),
+      false,
+      `Podman container file should not hardcode API_KEY_SECRET with pattern: ${pattern}`
+    );
+  }
+});
+
+test("instrumentation-node.ts validates and rejects insecure JWT_SECRET defaults", () => {
+  const content = readIfExists("src/instrumentation-node.ts");
+  assert.ok(content, "src/instrumentation-node.ts should exist");
+  
+  // Should have the INSECURE_DEFAULTS set
+  assert.ok(
+    content.includes("INSECURE_DEFAULTS"),
+    "instrumentation-node.ts should define INSECURE_DEFAULTS"
+  );
+  
+  // Should validate JWT_SECRET
+  assert.ok(
+    content.includes("isSecureSecret(process.env.JWT_SECRET)"),
+    "instrumentation-node.ts should validate JWT_SECRET against insecure defaults"
+  );
+  
+  // Should throw on insecure JWT_SECRET
+  assert.ok(
+    content.includes('throw new Error("Insecure JWT_SECRET detected'),
+    "instrumentation-node.ts should throw when JWT_SECRET is an insecure default"
+  );
+  
+  // Should validate API_KEY_SECRET
+  assert.ok(
+    content.includes("isSecureSecret(process.env.API_KEY_SECRET)"),
+    "instrumentation-node.ts should validate API_KEY_SECRET against insecure defaults"
+  );
+  
+  // Should throw on insecure API_KEY_SECRET
+  assert.ok(
+    content.includes('throw new Error("Insecure API_KEY_SECRET detected'),
+    "instrumentation-node.ts should throw when API_KEY_SECRET is an insecure default"
+  );
+});
+
+
 // ─── Schema Hardening Checks ─────────────────────────
 
 test("schemas.ts does not use .passthrough() in executable code", () => {

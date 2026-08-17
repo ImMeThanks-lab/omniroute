@@ -117,6 +117,29 @@ function isBackgroundServicesDisabled(): boolean {
   return new Set(["1", "true", "yes", "on"]).has(raw.trim().toLowerCase());
 }
 
+/**
+ * Known insecure default values that must be rejected.
+ * These are placeholder values that were previously shipped in deployment
+ * artifacts and must not be accepted as valid secrets.
+ */
+const INSECURE_DEFAULTS = new Set([
+  "change-me-to-a-random-base64-string",
+  "change-me-to-a-random-hex-string",
+  "omniroute-default-secret-change-me",
+  "your-secure-secret-change-this",
+  "changeme",
+]);
+
+/**
+ * Validate that a secret value is not a known insecure default.
+ * Returns true if the value is safe to use, false if it must be rejected.
+ */
+function isSecureSecret(value: string | undefined): boolean {
+  if (!value || value.trim() === "") return false;
+  const normalized = value.trim().toLowerCase();
+  return !INSECURE_DEFAULTS.has(normalized);
+}
+
 async function ensureSecrets(): Promise<void> {
   let getPersistedSecret = (_key: string): string | null => null;
   let persistSecret = (_key: string, _value: string): void => {};
@@ -131,7 +154,19 @@ async function ensureSecrets(): Promise<void> {
     );
   }
 
-  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.trim() === "") {
+  // Validate and handle JWT_SECRET
+  if (!isSecureSecret(process.env.JWT_SECRET)) {
+    if (process.env.JWT_SECRET && process.env.JWT_SECRET.trim() !== "") {
+      console.error(
+        "[STARTUP] FATAL: JWT_SECRET is set to an insecure default value. " +
+          "This is a critical security vulnerability that allows authentication bypass. " +
+          "Remove the hardcoded value from your deployment configuration and let OmniRoute " +
+          "auto-generate a secure secret, or set it to a cryptographically random value " +
+          "generated with: openssl rand -base64 48"
+      );
+      throw new Error("Insecure JWT_SECRET detected - refusing to start");
+    }
+
     const persisted = getPersistedSecret("jwtSecret");
     if (persisted) {
       process.env.JWT_SECRET = persisted;
@@ -144,7 +179,19 @@ async function ensureSecrets(): Promise<void> {
     }
   }
 
-  if (!process.env.API_KEY_SECRET || process.env.API_KEY_SECRET.trim() === "") {
+  // Validate and handle API_KEY_SECRET
+  if (!isSecureSecret(process.env.API_KEY_SECRET)) {
+    if (process.env.API_KEY_SECRET && process.env.API_KEY_SECRET.trim() !== "") {
+      console.error(
+        "[STARTUP] FATAL: API_KEY_SECRET is set to an insecure default value. " +
+          "This is a critical security vulnerability that compromises API key encryption. " +
+          "Remove the hardcoded value from your deployment configuration and let OmniRoute " +
+          "auto-generate a secure secret, or set it to a cryptographically random value " +
+          "generated with: openssl rand -hex 32"
+      );
+      throw new Error("Insecure API_KEY_SECRET detected - refusing to start");
+    }
+
     const persisted = getPersistedSecret("apiKeySecret");
     if (persisted) {
       process.env.API_KEY_SECRET = persisted;
@@ -156,6 +203,19 @@ async function ensureSecrets(): Promise<void> {
         "[STARTUP] API_KEY_SECRET auto-generated and persisted (random 64-char hex secret)"
       );
     }
+  }
+
+  // Validate INITIAL_PASSWORD (warning only, as it's only used for bootstrap)
+  if (
+    process.env.INITIAL_PASSWORD &&
+    process.env.INITIAL_PASSWORD.trim() !== "" &&
+    INSECURE_DEFAULTS.has(process.env.INITIAL_PASSWORD.trim().toLowerCase())
+  ) {
+    console.warn(
+      "[STARTUP] WARNING: INITIAL_PASSWORD is set to an insecure default value. " +
+        "While this only affects initial bootstrap, it should be changed to a secure value " +
+        "generated with: openssl rand -base64 16"
+    );
   }
 }
 
