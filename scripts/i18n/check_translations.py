@@ -34,6 +34,8 @@ def get_namespaces_in_code(src_dir='src'):
 
 def get_keys_in_json(json_path):
     """Get all keys (including nested) from a JSON file."""
+    if '..' in json_path:
+        raise Exception('Invalid file path')
     with open(json_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
     
@@ -60,6 +62,8 @@ def check_translations(src_dir='src', en_json_path='src/i18n/messages/en.json', 
     used_ns = get_namespaces_in_code(src_dir)
     
     # Get namespaces in en.json
+    if '..' in en_json_path:
+        raise Exception('Invalid file path')
     with open(en_json_path, 'r', encoding='utf-8') as f:
         en_data = json.load(f)
     en_ns = set(en_data.keys())
@@ -77,7 +81,12 @@ def check_translations(src_dir='src', en_json_path='src/i18n/messages/en.json', 
             if not (f.endswith('.tsx') or f.endswith('.ts')):
                 continue
             try:
-                content = open(os.path.join(root, f), 'r', encoding='utf-8').read()
+                file_path = os.path.join(root, f)
+                base_real = os.path.realpath(src_dir)
+                target_real = os.path.realpath(file_path)
+                if os.path.commonpath([base_real, target_real]) != base_real:
+                    raise Exception('Invalid file path')
+                content = open(target_real, 'r', encoding='utf-8').read()
                 matches = re.findall(r't\([\'"]+([^\'")]+)[\'"]+\)', content)
                 used_keys.update(matches)
             except (IOError, UnicodeDecodeError) as e:

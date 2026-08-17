@@ -132,6 +132,8 @@ def read_pcap_packets(path):
     """Yield (timestamp_seconds: float, raw_packet_bytes: bytes, linktype: int)
     for each packet in a classic (not pcapng) libpcap file. Handles both byte
     orders and both micro/nanosecond-resolution timestamp variants."""
+    if ".." in path:
+        raise Exception("Invalid file path")
     with open(path, "rb") as f:
         magic_bytes = f.read(4)
         if len(magic_bytes) < 4:
@@ -439,6 +441,8 @@ def analyze(pcap_path: str, out_path: str):
 
     results.sort(key=lambda r: r["firstTs"])
 
+    if ".." in out_path:
+        raise Exception("Invalid file path")
     with open(out_path, "w") as f:
         for r in results:
             f.write(json.dumps(r) + "\n")
